@@ -1,0 +1,25 @@
+{
+  "name": "spotify-import",
+  "version": "1.0.0",
+  "description": "Transfer Spotify playlists, liked songs, albums, and artists between accounts",
+  "main": "server/index.js",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "cd server && npm run dev",
+    "dev:client": "cd client && npm run dev",
+    "install:all": "npm install && cd server && npm install && cd ../client && npm install",
+    "build": "cd client && npm run build",
+    "start": "cd server && npm start"
+  },
+  "keywords": [
+    "spotify",
+    "playlist",
+    "import",
+    "transfer"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
