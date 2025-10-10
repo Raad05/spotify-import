@@ -1,8 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { LogIn, Music2, Users, Heart, Album } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/use-toast";
 import { authService } from "../api";
 import type { UserSession } from "../types";
 
@@ -21,6 +22,46 @@ function HomePage({
 }: HomePageProps) {
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  // Check if source and destination accounts are the same
+  const isSameAccount = useCallback(() => {
+    if (!sourceSession || !destSession) return false;
+
+    // Compare by user display name (most reliable identifier)
+    return sourceSession.user.display_name === destSession.user.display_name;
+  }, [sourceSession, destSession]);
+
+  const handleLogout = useCallback(
+    async (accountType: "source" | "destination", sessionId?: string) => {
+      if (sessionId) {
+        try {
+          await authService.logout(sessionId);
+        } catch (error) {
+          console.error("Logout error:", error);
+        }
+      }
+
+      if (accountType === "source") {
+        localStorage.removeItem("sourceSessionId");
+        setSourceSession(null);
+      } else {
+        localStorage.removeItem("destSessionId");
+        setDestSession(null);
+      }
+    },
+    [setSourceSession, setDestSession]
+  );
+
+  // Get error message for same account usage
+  const getSameAccountError = () => {
+    if (isSameAccount()) {
+      return "You cannot use the same Spotify account for both source and destination. Please connect a different account.";
+    }
+    return null;
+  };
+
+  const canProceedToImport = sourceSession && destSession && !isSameAccount();
 
   // Load existing sessions from localStorage on mount
   useEffect(() => {
@@ -50,16 +91,24 @@ function HomePage({
     };
 
     loadSessions();
-    console.log("====================================");
-    console.log(sourceSession);
-    console.log("====================================");
   }, [sourceSession, destSession, setSourceSession, setDestSession]);
+
+  // Auto-disconnect destination if same account is detected
+  useEffect(() => {
+    if (sourceSession && destSession && isSameAccount()) {
+      // Show toast notification
+      toast({
+        variant: "destructive",
+        title: "Same Account Detected",
+        description:
+          "You cannot use the same Spotify account for both source and destination. The destination account has been disconnected.",
+      });
+      handleLogout("destination", destSession.sessionId);
+    }
+  }, [sourceSession, destSession, handleLogout, isSameAccount, toast]);
 
   const handleAuth = async (accountType: "source" | "destination") => {
     try {
-      console.log("====================================");
-      console.log();
-      console.log("====================================");
       setIsLoading(accountType);
       const authUrl = await authService.getAuthUrl(accountType);
       window.location.href = authUrl;
@@ -68,29 +117,6 @@ function HomePage({
       setIsLoading(null);
     }
   };
-
-  const handleLogout = async (
-    accountType: "source" | "destination",
-    sessionId?: string
-  ) => {
-    if (sessionId) {
-      try {
-        await authService.logout(sessionId);
-      } catch (error) {
-        console.error("Logout error:", error);
-      }
-    }
-
-    if (accountType === "source") {
-      localStorage.removeItem("sourceSessionId");
-      setSourceSession(null);
-    } else {
-      localStorage.removeItem("destSessionId");
-      setDestSession(null);
-    }
-  };
-
-  const canProceedToImport = sourceSession && destSession;
 
   return (
     <div className="max-w-6xl mx-auto">
@@ -222,7 +248,13 @@ function HomePage({
 
             {destSession ? (
               <div className="space-y-4">
-                <div className="flex items-center gap-4 p-4 bg-muted/20 rounded-lg">
+                <div
+                  className={`flex items-center gap-4 p-4 rounded-lg ${
+                    isSameAccount()
+                      ? "bg-red-50 border border-red-200"
+                      : "bg-muted/20"
+                  }`}
+                >
                   {destSession.user.images[0] && (
                     <img
                       src={destSession.user.images[0].url}
@@ -230,10 +262,19 @@ function HomePage({
                       className="w-12 h-12 rounded-full"
                     />
                   )}
-                  <div>
-                    <p className="font-semibold text-foreground">
+                  <div className="flex-1">
+                    <p
+                      className={`font-semibold ${
+                        isSameAccount() ? "text-red-800" : "text-foreground"
+                      }`}
+                    >
                       {destSession.user.display_name}
                     </p>
+                    {isSameAccount() && (
+                      <p className="text-sm text-red-600">
+                        ⚠️ Same as source account
+                      </p>
+                    )}
                   </div>
                 </div>
                 <Button
@@ -263,6 +304,15 @@ function HomePage({
           </CardContent>
         </Card>
       </div>
+
+      {/* Same Account Error Warning */}
+      {sourceSession && destSession && isSameAccount() && (
+        <div className="text-center mb-8">
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4 max-w-2xl mx-auto">
+            <p className="text-red-800 text-sm">⚠️ {getSameAccountError()}</p>
+          </div>
+        </div>
+      )}
 
       {/* Proceed Button */}
       {canProceedToImport && (

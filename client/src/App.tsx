@@ -2,6 +2,7 @@ import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { useState } from "react";
 import Header from "./components/Header";
 import HomePage from "./pages/HomePage";
+import { Toaster } from "@/components/ui/toaster";
 
 import type { UserSession } from "./types";
 import AuthSuccess from "./pages/AuthSuccess";
@@ -50,6 +51,7 @@ function App() {
             />
           </Routes>
         </main>
+        <Toaster />
       </div>
     </Router>
   );
