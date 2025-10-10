@@ -130,8 +130,6 @@ router.post("/transfer", async (req: Request, res: Response): Promise<void> => {
     try {
       // Transfer Playlists
       if (includePlaylists && selectedPlaylists.length > 0) {
-        console.log("Starting playlist transfer...");
-
         for (const playlistId of selectedPlaylists) {
           try {
             // Get playlist details
@@ -217,8 +215,6 @@ router.post("/transfer", async (req: Request, res: Response): Promise<void> => {
 
       // Transfer Liked Songs
       if (includeLikedSongs) {
-        console.log("Starting liked songs transfer...");
-
         try {
           const likedTracks = await getAllItems(sourceSessionId, "/me/tracks");
           const trackIds = likedTracks
@@ -250,8 +246,6 @@ router.post("/transfer", async (req: Request, res: Response): Promise<void> => {
 
       // Transfer Saved Albums
       if (includeSavedAlbums) {
-        console.log("Starting saved albums transfer...");
-
         try {
           const savedAlbums = await getAllItems(sourceSessionId, "/me/albums");
           const albumIds = savedAlbums.map((item: any) => item.album.id);
@@ -281,8 +275,6 @@ router.post("/transfer", async (req: Request, res: Response): Promise<void> => {
 
       // Transfer Followed Artists
       if (includeFollowedArtists) {
-        console.log("Starting followed artists transfer...");
-
         try {
           const followedArtists = await getAllItems(
             sourceSessionId,

@@ -37,15 +37,6 @@ router.get(
     };
     const state = `${accountType}:${uuidv4()}`;
 
-    // Debug logging
-    console.log("🔍 Debug OAuth Config:");
-    console.log("CLIENT_ID:", SPOTIFY_CLIENT_ID ? "✅ Set" : "❌ Undefined");
-    console.log(
-      "REDIRECT_URI:",
-      SPOTIFY_REDIRECT_URI ? "✅ Set" : "❌ Undefined"
-    );
-    console.log("Values:", { SPOTIFY_CLIENT_ID, SPOTIFY_REDIRECT_URI });
-
     const authURL =
       `https://accounts.spotify.com/authorize?` +
       `client_id=${SPOTIFY_CLIENT_ID}&` +
@@ -53,8 +44,6 @@ router.get(
       `redirect_uri=${encodeURIComponent(SPOTIFY_REDIRECT_URI)}&` +
       `scope=${encodeURIComponent(SCOPES)}&` +
       `state=${state}`;
-
-    console.log("🔗 Generated Auth URL:", authURL);
 
     res.json({ authURL });
   }
